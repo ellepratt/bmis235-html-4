@@ -20,11 +20,20 @@
     const u = TYPES[type].unit;
     return 'Number of ' + u;
   };
+  // Working copy of the steps, edited by the step editor.
+  let work = { steps: editing ? editing.steps.map(x => ({ ...x })) : DP.makeSteps('paper'), customSteps: !!editing?.customSteps, stepsType: editing ? editing.type : 'paper' };
+  let editor = null;
+
   function applyTypeDefaults() {
-    const t = TYPES[$('type').value];
-    $('sizeLabel').textContent = unitLabel($('type').value);
+    const type = $('type').value, t = TYPES[type];
+    $('sizeLabel').textContent = unitLabel(type);
     if (!sizeTouched) { $('size').value = t.size; $('research').checked = t.research; }
-    $('typeChangeNote').hidden = !(editing && editing.type !== $('type').value);
+    const sameAsSaved = editing && editing.type === type;
+    if (!work.customSteps && type !== work.stepsType) {
+      work.steps = sameAsSaved ? editing.steps.map(x => ({ ...x })) : DP.makeSteps(type);
+      work.stepsType = type; editor?.render();
+    }
+    $('typeChangeNote').hidden = !(work.customSteps && type !== work.stepsType);
   }
 
   // Initial values
@@ -40,6 +49,12 @@
     document.querySelector(`input[name=difficulty][value=${editing.difficulty}]`).checked = true;
     $('research').checked = !!editing.research;
     $('notes').value = editing.notes || '';
+    $('customHours').value = editing.customHours || '';
+    $('dailyCap').value = editing.dailyCap || '';
+    $('startAfter').value = editing.startAfter || '';
+    $('link').value = editing.link || '';
+    if (editing.customHours || editing.dailyCap || editing.startAfter || editing.link || editing.notes) $('moreDetails').open = true;
+    if (editing.customSteps) $('stepsDetails').open = true;
   } else {
     $('due').value = DP.addDays(DP.today(), 12);
   }
@@ -48,7 +63,7 @@
 
   function draft() {
     const type = $('type').value;
-    const keep = editing && editing.type === type;
+    const num = id => (+$(id).value > 0 ? +$(id).value : null);
     return {
       id: editing ? editing.id : '__draft',
       title: $('title').value.trim() || 'Untitled assignment',
@@ -60,9 +75,14 @@
       difficulty: document.querySelector('input[name=difficulty]:checked').value,
       research: $('research').checked,
       notes: $('notes').value,
+      customHours: num('customHours'),
+      dailyCap: num('dailyCap'),
+      startAfter: $('startAfter').value || null,
+      link: $('link').value.trim(),
+      customSteps: work.customSteps,
       color: editing ? editing.color : DP.nextColor(state),
       created: editing ? editing.created : DP.today(),
-      steps: keep ? editing.steps.map(s => ({ ...s })) : DP.makeSteps(type),
+      steps: work.steps,
     };
   }
 
@@ -88,6 +108,9 @@
     if (p.shortfall > 0) notices += `<div class="notice bad"><strong>Not enough free time before the deadline.</strong>About ${hrs(p.shortfall)} won't fit within your daily limit. The plan squeezes it in anyway, so expect some long days, or raise your study hours or ask for an extension.</div>`;
     else if (p.compressed) notices += `<div class="notice warn"><strong>Your buffer doesn't fit.</strong>The deadline is too close to finish ${DP.bufferDays(state)} days early, so this plan finishes as close to the deadline as needed.</div>`;
     if (p.status === 'active' && p.start === t0) notices += `<div class="notice warn"><strong>Start today.</strong>Waiting any longer will push you past your daily study limit.</div>`;
+    if (p.startClamped) notices += `<div class="notice warn"><strong>Start date is after your finish target.</strong>Your “can't start before” date leaves no room before the buffer, so the plan ignores the buffer.</div>`;
+    p.lateSteps.forEach(i => { notices += `<div class="notice bad"><strong>Checkpoint at risk: ${esc(p.steps[i].name)}</strong>It can't be finished by ${fmt(p.steps[i].by)} with your available time.</div>`; });
+    p.missedCheckpoints.forEach(i => { notices += `<div class="notice bad"><strong>Checkpoint already passed: ${esc(p.steps[i].name)}</strong>Its finish-by date (${fmt(p.steps[i].by)}) is in the past. It's scheduled as soon as possible.</div>`; });
     const otherConflicts = Object.values(sch.plans).filter(q => q.a.id !== a.id && q.status === 'active' && Object.keys(q.alloc).some(d => p.alloc[d] > 0));
     if (otherConflicts.length && p.status === 'active') notices += `<div class="notice info"><strong>Shared days.</strong>This overlaps with ${otherConflicts.map(q => esc(q.a.title)).join(', ')}, and the start date accounts for that time.</div>`;
 
@@ -108,18 +131,33 @@
       ${notices}
       ${p.status === 'active' ? `<ol class="milestones">${p.steps.map(s => `
         <li class="${s.done ? 'done' : ''}"><span aria-hidden="true">${s.done ? '✓' : '○'}</span>
-          <div><div class="name">${esc(s.name)}</div><div class="meta">${mins(s.hours)} estimated</div></div>
+          <div><div class="name">${esc(s.name)}</div><div class="meta">${mins(s.hours)} ${s.auto ? 'estimated' : '<span class="tag-own">your time</span>'}${s.by ? ` · finish by ${DP.fmtShort(s.by)}` : ''}</div></div>
           <div class="when">${s.done ? 'Done' : fmt(p.stepDates[s.i])}</div></li>`).join('')}</ol>` : ''}
       <details><summary>How was ${hrs(p.est)} calculated?</summary>
-        <ul class="explain">${p.explain.map(x => `<li>${esc(x)}</li>`).join('')}<li>Rounded to the nearest half hour.</li></ul>
+        <ul class="explain">${p.explain.map(x => `<li>${esc(x)}</li>`).join('')}<li>Rounded to the nearest ${a.customHours ? 'quarter' : 'half'} hour: ${hrs(p.formulaEst)}.</li>
+          ${p.steps.some(s => !s.auto) || Math.abs(p.est - p.formulaEst) > .01 ? `<li>Your custom steps and minutes bring the total to ${hrs(p.est)}.</li>` : ''}</ul>
         <p class="small muted" style="margin-top:8px">These are starting assumptions. Adjust them in <a href="settings.html">Settings</a> or set your pace in <a href="profile.html">My Profile</a>.</p>
       </details>`;
   }
 
   $('type').addEventListener('change', applyTypeDefaults);
   $('size').addEventListener('input', () => { sizeTouched = true; });
-  $('form').addEventListener('input', update);
-  $('form').addEventListener('change', update);
+  $('form').addEventListener('input', e => { if (!e.target.closest('#stepEditor')) update(); });
+  $('form').addEventListener('change', e => { if (!e.target.closest('#stepEditor')) update(); });
+  editor = DP.stepEditor($('stepEditor'), {
+    state,
+    getA: () => {
+      const d = draft();
+      Object.defineProperty(d, 'steps', { get: () => work.steps, set: v => { work.steps = v; }, enumerable: true });
+      Object.defineProperty(d, 'customSteps', { get: () => work.customSteps, set: v => { work.customSteps = v; }, enumerable: true });
+      return d;
+    },
+    onChange: () => {
+      if (!work.customSteps) work.stepsType = $('type').value; // after “Reset to suggested steps”
+      $('typeChangeNote').hidden = !(work.customSteps && $('type').value !== work.stepsType);
+      update();
+    },
+  });
 
   $('form').addEventListener('submit', e => {
     e.preventDefault();
@@ -128,6 +166,7 @@
     if (!$('due').value) { $('formError').textContent = 'Choose a due date.'; $('due').focus(); return; }
     if (!editing && $('due').value < DP.today()) { $('formError').textContent = 'The due date has already passed.'; $('due').focus(); return; }
     const a = draft();
+    a.steps = a.steps.map(x => ({ ...x, name: String(x.name || '').trim() || 'Untitled step' }));
     if (!editing) a.id = DP.uid();
     const idx = state.assignments.findIndex(x => x.id === a.id);
     if (idx >= 0) state.assignments[idx] = a; else state.assignments.push(a);

@@ -91,8 +91,13 @@ const DP = (() => {
     return out;
   }
   function load() {
-    try { return merge(defaults(), JSON.parse(localStorage.getItem(KEY))); }
-    catch { return defaults(); }
+    let st;
+    try { st = merge(defaults(), JSON.parse(localStorage.getItem(KEY))); }
+    catch { st = defaults(); }
+    (st.assignments || []).forEach(a => (a.steps || []).forEach(x => {
+      x.id ||= uid(); if (x.minutes === undefined) x.minutes = null; if (x.by === undefined) x.by = null;
+    }));
+    return st;
   }
   function save(state) {
     try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
@@ -111,6 +116,10 @@ const DP = (() => {
 
   /** Returns { hours, parts[] } where parts explains the math. */
   function estimate(state, a) {
+    if (+a.customHours > 0) {
+      const h = Math.round(+a.customHours * 4) / 4;
+      return { hours: h, parts: [`Your own estimate: ${h} hrs (calculator assumptions skipped)`], custom: true };
+    }
     const s = state.settings, t = typeDef(state, a.type), cls = classOf(state, a.classId);
     const size = +a.size || 0;
     let h = t.base + t.per * size;
@@ -136,12 +145,24 @@ const DP = (() => {
   function makeSteps(type) {
     const t = TYPES[type] || TYPES.essay;
     const total = t.steps.reduce((s, x) => s + x[1], 0);
-    return t.steps.map(([name, w]) => ({ name, weight: w / total, done: false, actual: null, baseline: null }));
+    return t.steps.map(([name, w]) => newStep(name, w / total));
   }
-  /** Steps with hours attached. */
+  function newStep(name = '', weight = .1) {
+    return { id: uid(), name, weight, minutes: null, by: null, done: false, actual: null, baseline: null };
+  }
+  /** Steps with hours attached. A step with its own minutes uses them;
+      otherwise it gets its share (weight) of the assignment estimate. */
   function stepsWithHours(state, a) {
     const est = estimate(state, a).hours;
-    return a.steps.map((s, i) => ({ ...s, i, hours: est * s.weight }));
+    return a.steps.map((s, i) => {
+      const own = +s.minutes > 0;
+      return { ...s, name: String(s.name || '').trim() || 'Untitled step', i, auto: !own, hours: own ? +s.minutes / 60 : est * (+s.weight || 0) };
+    });
+  }
+  /** Weight for a step the student adds without giving minutes. */
+  function averageWeight(a) {
+    const w = a.steps.map(s => +s.weight || 0).filter(x => x > 0);
+    return w.length ? w.reduce((t, x) => t + x, 0) / w.length : .1;
   }
   function progress(state, a) {
     const st = stepsWithHours(state, a);
@@ -191,8 +212,9 @@ const DP = (() => {
       const est = estimate(state, a);
       const steps = stepsWithHours(state, a);
       const remaining = steps.filter(s => !s.done).reduce((t, s) => t + s.hours, 0);
-      const plan = { a, est: est.hours, explain: est.parts, steps, remaining, alloc: {}, dayTasks: {},
-        stepDates: {}, shortfall: 0, compressed: false, start: null, finish: null, target: null, status: 'active' };
+      const total = steps.reduce((t, s) => t + s.hours, 0);
+      const plan = { a, est: total, formulaEst: est.hours, customized: steps.some(s => !s.auto) || est.custom, explain: est.parts, steps, remaining, alloc: {}, dayTasks: {},
+        stepDates: {}, stepAlloc: {}, shortfall: 0, compressed: false, lateSteps: [], missedCheckpoints: [], startClamped: false, start: null, finish: null, target: null, status: 'active' };
       if (remaining < 1e-6) plan.status = 'done';
       else if (a.due < t0) plan.status = 'pastdue';
       else {
@@ -207,39 +229,52 @@ const DP = (() => {
       .sort((x, y) => y.target.localeCompare(x.target) || (+y.a.weight || 0) - (+x.a.weight || 0));
 
     for (const p of active) {
-      let rem = p.remaining;
-      for (let d = p.target; d >= t0 && rem > 1e-6; d = addDays(d, -1)) {
-        const free = cap(d) - (used[d] || 0);
-        const take = Math.min(rem, Math.floor(free * 4 + 1e-6) / 4);
-        if (take <= 0) continue;
-        p.alloc[d] = take; used[d] = (used[d] || 0) + take; rem -= take;
-      }
-      if (rem > 1e-6) {
-        // Not enough room: spread the overflow over the remaining days and flag it.
-        p.shortfall = rem;
-        const days = [];
-        for (let d = t0; d <= p.target; d = addDays(d, 1)) if (cap(d) > 0) days.push(d);
-        if (!days.length) for (let d = t0; d <= p.target; d = addDays(d, 1)) days.push(d);
-        const per = rem / days.length;
-        days.forEach(d => { p.alloc[d] = (p.alloc[d] || 0) + per; used[d] = (used[d] || 0) + per; });
-      }
-      const days = Object.keys(p.alloc).sort();
-      p.start = days[0]; p.finish = days[days.length - 1];
+      const a = p.a;
+      // Earliest day work may happen (optional "can't start before" date).
+      let lower = a.startAfter && a.startAfter > t0 ? a.startAfter : t0;
+      if (lower > p.target) { lower = p.target; p.startClamped = true; }
+      const dayCap = +a.dailyCap > 0 ? +a.dailyCap : Infinity;
+      const mine = {};
+      const put = (sa, d, h) => { sa[d] = (sa[d] || 0) + h; mine[d] = (mine[d] || 0) + h; used[d] = (used[d] || 0) + h; };
 
-      // Map steps onto the timeline by cumulative hours.
+      // Walk the remaining steps from last to first, filling backward from the
+      // target date. A step with its own "finish by" date pulls the cursor earlier.
+      let cursor = p.target;
       const undone = p.steps.filter(s => !s.done);
-      let s0 = 0;
-      const intervals = undone.map(s => { const r = [s.i, s0, s0 + s.hours]; s0 += s.hours; return r; });
-      let c = 0;
-      for (const d of days) {
-        const d0 = c, d1 = c + p.alloc[d]; c = d1;
-        for (const [i, a0, a1] of intervals) {
-          const ov = Math.min(d1, a1) - Math.max(d0, a0);
-          if (ov > 1e-3) {
-            (p.dayTasks[d] ||= []).push({ i, hours: ov });
-            p.stepDates[i] = d;
-          }
+      for (let k = undone.length - 1; k >= 0; k--) {
+        const st = undone[k];
+        const sa = p.stepAlloc[st.i] = {};
+        if (st.by && st.by < cursor) {
+          if (st.by < t0) p.missedCheckpoints.push(st.i);
+          cursor = st.by < lower ? lower : st.by;
         }
+        let rem = st.hours, d = cursor;
+        for (; d >= lower && rem > 1e-6; d = addDays(d, -1)) {
+          const free = Math.min(cap(d) - (used[d] || 0), dayCap - (mine[d] || 0));
+          const take = free >= rem ? rem : Math.floor(free * 4 + 1e-6) / 4;
+          if (take <= 0) continue;
+          put(sa, d, take); rem -= take;
+          if (rem <= 1e-6) break;
+        }
+        if (rem > 1e-6) {
+          // Not enough room: spread the overflow over the allowed days and flag it.
+          p.shortfall += rem;
+          const days = [];
+          for (let x = lower; x <= cursor; x = addDays(x, 1)) if (cap(x) > 0) days.push(x);
+          if (!days.length) for (let x = lower; x <= cursor; x = addDays(x, 1)) days.push(x);
+          days.forEach(x => put(sa, x, rem / days.length));
+          cursor = lower;
+        } else cursor = d < lower ? lower : d;
+      }
+
+      p.alloc = mine;
+      const days = Object.keys(mine).sort();
+      p.start = days[0]; p.finish = days[days.length - 1];
+      for (const st of undone) {
+        const sd = Object.keys(p.stepAlloc[st.i]).sort();
+        p.stepDates[st.i] = sd[sd.length - 1];
+        sd.forEach(d => (p.dayTasks[d] ||= []).push({ i: st.i, hours: p.stepAlloc[st.i][d] }));
+        if (st.by && p.stepDates[st.i] > st.by && st.by >= t0) p.lateSteps.push(st.i);
       }
     }
 
@@ -287,6 +322,80 @@ const DP = (() => {
           <div class="small muted">${(p.dayTasks[date] || []).map(t => `${esc(p.steps[t.i].name)} (${mins(t.hours)})`).join(' · ')}</div>
           <div class="small muted">${sessionsText(state, p.alloc[date])}</div></div>
         <span class="h">${hrs(p.alloc[date])}</span></li>`).join('')}</ul>`;
+  }
+
+  /** Give a baseline date to steps that don't have one yet (e.g. newly added). */
+  function fillBaselines(state, id) {
+    const p = schedule(state).plans[id]; if (!p) return;
+    p.a.steps.forEach((s, i) => { if (!s.done && !s.baseline) s.baseline = p.stepDates[i] || p.target || null; });
+  }
+
+  /* ---------- Step editor (used on New Assignment and Action Plan) ----------
+     Edits a.steps in place. getA() must return the assignment being edited. */
+  function stepEditor(root, { state, getA, onChange }) {
+    const touch = () => { getA().customSteps = true; onChange(); totals(); };
+    function totals() {
+      const a = getA(), sw = stepsWithHours(state, a);
+      const tot = sw.reduce((t, s) => t + s.hours, 0), own = sw.filter(s => !s.auto).length;
+      const el = root.querySelector('.se-total');
+      if (el) el.innerHTML = `Total: <strong>${hrs(tot)}</strong> across ${sw.length} step${sw.length === 1 ? '' : 's'}` +
+        (own ? ` · ${own} with your own time` : '') + `. Blank minutes use the suggested time shown in grey.`;
+      sw.forEach(s => { const m = root.querySelector(`[data-i="${s.i}"] [data-f=minutes]`); if (m) m.placeholder = Math.round(+s.weight * estimate(state, a).hours * 60) || ''; });
+    }
+    function render(focusIndex) {
+      const a = getA();
+      root.innerHTML = `<ol class="step-editor">${a.steps.map((s, i) => `
+        <li data-i="${i}" class="${s.done ? 'done' : ''}">
+          <span class="se-num" aria-hidden="true">${s.done ? '✓' : i + 1}</span>
+          <div class="se-fields">
+            <input type="text" data-f="name" value="${esc(s.name)}" placeholder="Describe this step" aria-label="Step ${i + 1} name">
+            <div class="se-row">
+              <label>Minutes <input type="number" min="0" step="5" data-f="minutes" value="${s.minutes ?? ''}" aria-label="Step ${i + 1} minutes"></label>
+              <label>Finish by <span class="muted">(optional)</span> <input type="date" data-f="by" value="${s.by || ''}" aria-label="Step ${i + 1} finish-by date"></label>
+            </div>
+          </div>
+          <div class="se-btns">
+            <button type="button" class="icon-btn" data-act="up" aria-label="Move step ${i + 1} up" ${i === 0 ? 'disabled' : ''}>↑</button>
+            <button type="button" class="icon-btn" data-act="down" aria-label="Move step ${i + 1} down" ${i === a.steps.length - 1 ? 'disabled' : ''}>↓</button>
+            <button type="button" class="icon-btn" data-act="del" aria-label="Remove step ${i + 1}" ${a.steps.length === 1 ? 'disabled' : ''}>✕</button>
+          </div>
+        </li>`).join('')}</ol>
+        <div class="btn-row"><button type="button" class="btn sm" data-act="add">+ Add a step</button>
+          <button type="button" class="btn sm quiet" data-act="reset">Reset to suggested steps</button></div>
+        <p class="small muted se-total" style="margin-top:10px"></p>`;
+      totals();
+      if (focusIndex != null) root.querySelector(`[data-i="${focusIndex}"] [data-f=name]`)?.focus();
+    }
+    root.addEventListener('input', e => {
+      const f = e.target.dataset.f, li = e.target.closest('[data-i]'); if (!f || !li) return;
+      const st = getA().steps[+li.dataset.i];
+      if (f === 'name') st.name = e.target.value;
+      if (f === 'minutes') st.minutes = e.target.value === '' || +e.target.value <= 0 ? null : +e.target.value;
+      if (f === 'by') st.by = e.target.value || null;
+      touch();
+    });
+    root.addEventListener('click', e => {
+      const b = e.target.closest('[data-act]'); if (!b) return;
+      const a = getA(), li = b.closest('[data-i]'), i = li ? +li.dataset.i : -1;
+      const act = b.dataset.act;
+      if (act === 'add') { a.steps.push(newStep('', averageWeight(a))); touch(); render(a.steps.length - 1); return; }
+      if (act === 'reset') {
+        if (!confirm('Replace these steps with the suggested ones? Your custom steps, times and checkmarks will be cleared.')) return;
+        a.steps = makeSteps(a.type); a.customSteps = false; onChange(); render(); return;
+      }
+      if (act === 'del') {
+        if (a.steps.length === 1) return;
+        if (a.steps[i].name && !confirm(`Remove “${a.steps[i].name}”?`)) return;
+        a.steps.splice(i, 1); touch(); render(Math.min(i, a.steps.length - 1)); return;
+      }
+      const j = act === 'up' ? i - 1 : i + 1;
+      if (j < 0 || j >= a.steps.length) return;
+      [a.steps[i], a.steps[j]] = [a.steps[j], a.steps[i]];
+      touch(); render();
+      root.querySelector(`[data-i="${j}"] [data-act="${act}"]:not([disabled])`)?.focus();
+    });
+    render();
+    return { render };
   }
 
   /* ---------- Sessions ---------- */
@@ -398,5 +507,5 @@ const DP = (() => {
   return { TYPES, DAYS, COLORS, iso, parse, addDays, today, diffDays, fmt, fmtShort, hrs, mins, esc, uid,
     defaults, load, save, reset, typeDef, classOf, estimate, makeSteps, stepsWithHours, progress,
     studyDays, busyHours, weekdayCapacity, capacity, bufferDays, schedule, priority, missedSteps, setBaseline,
-    sessionsText, dayListHTML, download, toICS, sampleState, nextColor, toast };
+    sessionsText, dayListHTML, newStep, averageWeight, fillBaselines, stepEditor, download, toICS, sampleState, nextColor, toast };
 })();
