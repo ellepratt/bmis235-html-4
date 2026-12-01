@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings · Due Process</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="settings.html">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="page-head">
+      <h1>Settings</h1>
+      <p>Scheduling preferences and the assumptions behind every estimate. If plans keep coming out too short or too long, adjust these. Changes save automatically. <span class="save-state" id="saved" aria-live="polite"></span></p>
+    </div>
+
+    <div class="split">
+      <div class="stack">
+        <section class="card">
+          <h2>Scheduling</h2>
+          <div class="field">
+            <label class="check"><input type="checkbox" id="earlyCompletion"> Early completion mode</label>
+            <div class="hint">Adds extra days on top of your profile's completion buffer.</div>
+          </div>
+          <div class="field" style="max-width:220px">
+            <label for="earlyDays">Extra days early</label>
+            <input type="number" id="earlyDays" min="0" max="14" step="1">
+          </div>
+          <div class="field">
+            <label class="check"><input type="checkbox" id="excludeWeekends"> Keep weekends free</label>
+            <div class="hint">Never schedule work on Saturday or Sunday, even if they're study days in your profile.</div>
+          </div>
+          <div class="field">
+            <label for="dayOff">Days off <span class="muted">(trips, holidays, exams in other classes)</span></label>
+            <div class="btn-row"><input type="date" id="dayOff" style="max-width:200px"><button class="btn sm" id="addOff" type="button">Add day off</button></div>
+            <div id="offList" class="btn-row" style="margin-top:8px"></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Workload adjustments</h2>
+          <div class="row">
+            <div class="field"><label for="dm-easy">Easy ×</label><input type="number" id="dm-easy" data-m="diffMult.easy" step="0.05" min="0.3" max="3"></div>
+            <div class="field"><label for="dm-moderate">Moderate ×</label><input type="number" id="dm-moderate" data-m="diffMult.moderate" step="0.05" min="0.3" max="3"></div>
+            <div class="field"><label for="dm-hard">Hard ×</label><input type="number" id="dm-hard" data-m="diffMult.hard" step="0.05" min="0.3" max="3"></div>
+          </div>
+          <div class="row">
+            <div class="field"><label for="cm1">Easier class ×</label><input type="number" id="cm1" data-m="classMult.1" step="0.05" min="0.3" max="3"></div>
+            <div class="field"><label for="cm2">Average class ×</label><input type="number" id="cm2" data-m="classMult.2" step="0.05" min="0.3" max="3"></div>
+            <div class="field"><label for="cm3">Harder class ×</label><input type="number" id="cm3" data-m="classMult.3" step="0.05" min="0.3" max="3"></div>
+          </div>
+          <div class="row">
+            <div class="field"><label for="rm">Outside research ×</label><input type="number" id="rm" data-m="researchMult" step="0.05" min="1" max="3"></div>
+          </div>
+          <div class="field">
+            <label class="check"><input type="checkbox" id="weightInfluence"> Heavier assignments get more time</label>
+            <div class="hint">At 20% of your grade there's no adjustment. Each point above or below adds or removes 1%, between ×0.9 and ×1.25.</div>
+          </div>
+        </section>
+      </div>
+
+      <div class="stack">
+        <section class="card">
+          <h2>Hours by assignment type</h2>
+          <p class="small muted">Estimated hours = setup hours + (hours per unit × length). The multipliers on the left are applied after that.</p>
+          <div class="table-wrap"><table id="types"></table></div>
+          <button class="btn sm quiet" id="resetTypes" type="button" style="margin-top:10px">Restore default hours</button>
+        </section>
+
+        <section class="card">
+          <h2>Your data</h2>
+          <p class="small muted">Everything is stored only in this browser. Export a backup to move it to another device.</p>
+          <div class="btn-row">
+            <button class="btn" id="export" type="button">Export backup (.json)</button>
+            <label class="btn ghost" style="margin:0">Import backup<input type="file" id="import" accept="application/json,.json" hidden></label>
+          </div>
+          <div class="btn-row" style="margin-top:10px">
+            <button class="btn quiet" id="sample" type="button">Load sample data</button>
+            <button class="btn danger" id="reset" type="button">Erase everything</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer id="site-footer"></footer>
+  <script src="js/core.js"></script>
+  <script src="js/settings.js"></script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Due Process</title>
+  <meta name="description" content="Due Process works backward from your deadlines to tell you when to start, what to do each day, and how long to spend.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="index.html">
+  <header id="site-header"></header>
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="eyebrow">Assignment planning, worked backward</div>
+        <h1>Due Process</h1>
+        <p class="tagline">Because knowing when it's due isn't knowing when to start.</p>
+        <p class="lead">Most planners sort assignments by deadline. A deadline doesn't tell you how long a paper takes, how much it's worth, or what else is due that week. Due Process works backward from each deadline to give you a start date, daily milestones, and a schedule that fits around your classes, job, and everything else.</p>
+        <div class="btn-row">
+          <a class="btn" href="new.html">Plan an assignment</a>
+          <a class="btn ghost" href="profile.html">Set up my profile</a>
+          <button class="btn ghost" id="loadSample" type="button">Try it with sample data</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <section class="block" id="today-section" hidden>
+        <div class="card accent">
+          <div class="card-head"><h2>Today</h2><a href="dashboard.html" class="small">Open dashboard →</a></div>
+          <div id="today"></div>
+        </div>
+      </section>
+
+      <section class="block">
+        <div class="eyebrow">The problem</div>
+        <h2>Problem statement</h2>
+        <div class="card">
+          <dl class="statement">
+            <div><dt>The problem</dt><dd>I organize assignments by when they're due, not by how long they'll take, so I start big assignments too late.</dd></div>
+            <div><dt>How I know it's real</dt><dd>Late nights finishing papers I thought would take an evening, and weeks where an exam, a paper and a project all landed at once because I didn't see the workload coming.</dd></div>
+            <div><dt>What “fixed” looks like</dt><dd>I know when to start each assignment, how much time to give it, and what to finish each day, without planning it all by hand.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="block">
+        <div class="eyebrow">How it works</div>
+        <h2>From deadline to daily plan in five steps</h2>
+        <ol class="steps-flow">
+          <li><strong>Set up your profile</strong>Classes, schedule, commitments, study hours, and pace, entered once.</li>
+          <li><strong>Enter an assignment</strong>Deadline, grade weight, length, type, and difficulty.</li>
+          <li><strong>Calculate the workload</strong>Estimate the hours and spread them across the days you actually have free.</li>
+          <li><strong>Get an action plan</strong>A recommended start date and step-by-step milestones.</li>
+          <li><strong>Track and adjust</strong>Check off milestones. Anything you miss gets redistributed from today.</li>
+        </ol>
+      </section>
+
+      <section class="block">
+        <div class="eyebrow">The tools</div>
+        <h2>Three tools, one schedule</h2>
+        <div class="grid three">
+          <a class="card" href="new.html">
+            <div class="eyebrow">Tool one</div>
+            <h3>Start Date Calculator</h3>
+            <p class="muted">Enter an assignment and see when you need to begin, based on how much work it is and when you're free, not just the due date.</p>
+          </a>
+          <a class="card" href="plan.html">
+            <div class="eyebrow">Tool two</div>
+            <h3>Step-by-Step Planner</h3>
+            <p class="muted">Each assignment type is broken into milestones with time estimates and target dates. Check them off as you go.</p>
+          </a>
+          <a class="card" href="dashboard.html">
+            <div class="eyebrow">Tool three</div>
+            <h3>Workload Dashboard</h3>
+            <p class="muted">All your assignments together: today's to-do list, daily workload, conflicts, and how good your estimates have been.</p>
+          </a>
+        </div>
+      </section>
+
+      <section class="block">
+        <div class="eyebrow">Testing</div>
+        <h2>Did it work? Testing results</h2>
+        <p class="muted">I used Due Process to plan real finals and end-of-semester assignments. Record your numbers before and after using it; they're saved in this browser.</p>
+        <div class="card">
+          <div class="table-wrap">
+            <table id="testing">
+              <thead><tr><th>Measure</th><th>Before Due Process</th><th>After Due Process</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="grid two" style="margin-top:16px">
+            <div class="field">
+              <label for="t-feedback">Classmate feedback</label>
+              <textarea id="t-feedback" data-test="feedback" placeholder="Did a classmate think the recommended schedule was realistic? What would they change?"></textarea>
+            </div>
+            <div class="field">
+              <label for="t-changes">What I changed because of testing</label>
+              <textarea id="t-changes" data-test="changes" placeholder="e.g. raised the hours per page for research papers after drafts took longer than estimated."></textarea>
+            </div>
+          </div>
+          <p class="small muted" id="estimate-accuracy"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer id="site-footer"></footer>
+  <script src="js/core.js"></script>
+  <script src="js/home.js"></script>
+</body>
+</html>

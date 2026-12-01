@@ -1,0 +1,402 @@
+/* Due Process — shared data, estimation and scheduling engine.
+   Everything is stored locally in the browser (localStorage). */
+const DP = (() => {
+  const KEY = 'dueProcess.v1';
+
+  /* ---------- Assignment templates ----------
+     base = fixed hours, per = hours per unit of length.
+     steps = [name, share of total time]. */
+  const TYPES = {
+    paper: { label: 'Research paper', unit: 'pages', base: 2, per: 1.25, size: 8, research: true, steps: [
+      ['Review instructions and rubric', .07], ['Choose topic and research question', .08],
+      ['Gather and evaluate sources', .23], ['Develop thesis and outline', .12],
+      ['Write first draft', .30], ['Revise and strengthen arguments', .12],
+      ['Proofread, cite, and finalize', .08]] },
+    essay: { label: 'Essay', unit: 'pages', base: 1, per: 1, size: 5, research: false, steps: [
+      ['Review prompt and rubric', .08], ['Brainstorm and pick an angle', .10],
+      ['Outline main points', .14], ['Write first draft', .38],
+      ['Revise for argument and flow', .18], ['Proofread and submit', .12]] },
+    exam: { label: 'Exam', unit: 'chapters covered', base: 2, per: 1.5, size: 5, research: false, steps: [
+      ['Gather notes, slides, and past quizzes', .08], ['Build a study guide', .17],
+      ['Review concepts chapter by chapter', .30], ['Work practice problems', .25],
+      ['Take a timed practice test', .12], ['Final review of weak spots', .08]] },
+    homework: { label: 'Homework / problem set', unit: 'problems', base: .5, per: .2, size: 10, research: false, steps: [
+      ['Read the assignment and related notes', .12], ['Work the first half of the problems', .38],
+      ['Work the second half of the problems', .38], ['Check answers and submit', .12]] },
+    project: { label: 'Project', unit: 'deliverable parts', base: 3, per: 1.5, size: 4, research: false, steps: [
+      ['Review requirements and rubric', .06], ['Plan scope and milestones', .09],
+      ['Gather materials and research', .15], ['Build the core deliverable', .35],
+      ['Test, review, and refine', .17], ['Polish and prepare the submission', .10],
+      ['Final check and submit', .08]] },
+    presentation: { label: 'Presentation', unit: 'minutes of speaking', base: 1.5, per: .4, size: 10, research: false, steps: [
+      ['Review requirements', .07], ['Research and gather content', .25],
+      ['Outline the talk', .13], ['Build slides', .28],
+      ['Rehearse (at least twice)', .20], ['Final run-through', .07]] },
+    reading: { label: 'Reading / response', unit: 'pages to read', base: .5, per: .06, size: 40, research: false, steps: [
+      ['Skim and set up notes', .10], ['Read and annotate', .60],
+      ['Summarize key arguments', .15], ['Write the response', .15]] },
+    lab: { label: 'Lab report', unit: 'pages', base: 1.5, per: 1, size: 6, research: false, steps: [
+      ['Organize data and notes', .12], ['Analyze data and make figures', .28],
+      ['Write methods and results', .25], ['Write introduction and discussion', .22],
+      ['Proofread and format', .13]] },
+  };
+
+  const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const COLORS = 8;
+
+  /* ---------- Dates (ISO yyyy-mm-dd strings, local time) ---------- */
+  const pad = n => String(n).padStart(2, '0');
+  const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+  const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
+  const today = () => iso(new Date());
+  const diffDays = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+  const fmt = (s, o = { weekday: 'short', month: 'short', day: 'numeric' }) => s ? parse(s).toLocaleDateString(undefined, o) : '—';
+  const fmtShort = s => fmt(s, { month: 'short', day: 'numeric' });
+
+  /* ---------- Formatting ---------- */
+  const hrs = h => {
+    const r = Math.round(h * 4) / 4;
+    return `${r % 1 === 0 ? r : r.toFixed(2).replace(/0$/, '')} hr${r === 1 ? '' : 's'}`;
+  };
+  const mins = h => `${Math.round(h * 60)} min`;
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const uid = () => Math.random().toString(36).slice(2, 10);
+
+  /* ---------- State ---------- */
+  function defaults() {
+    return {
+      profile: {
+        name: '', classes: [], commitments: [],
+        freeHours: 9, studyHours: 3, studyDays: [0, 1, 2, 3, 4, 5, 6],
+        sessionLength: 60, buffer: 2, pace: 1,
+      },
+      settings: {
+        diffMult: { easy: .75, moderate: 1, hard: 1.35 },
+        classMult: { 1: .9, 2: 1, 3: 1.15 },
+        researchMult: 1.25, weightInfluence: true,
+        earlyCompletion: false, earlyDays: 2,
+        excludeWeekends: false, daysOff: [], typeOverrides: {},
+      },
+      assignments: [],
+      testing: {},
+    };
+  }
+  function merge(base, saved) {
+    if (!saved || typeof saved !== 'object' || Array.isArray(base)) return saved ?? base;
+    const out = { ...base };
+    for (const k of Object.keys(saved)) {
+      out[k] = base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]) ? merge(base[k], saved[k]) : saved[k];
+    }
+    return out;
+  }
+  function load() {
+    try { return merge(defaults(), JSON.parse(localStorage.getItem(KEY))); }
+    catch { return defaults(); }
+  }
+  function save(state) {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
+    catch { return false; }
+  }
+  function reset() { try { localStorage.removeItem(KEY); } catch { /* ignore */ } }
+
+  /* ---------- Estimation ---------- */
+  function typeDef(state, type) {
+    const t = TYPES[type] || TYPES.essay;
+    const o = state.settings.typeOverrides[type] || {};
+    return { ...t, base: o.base ?? t.base, per: o.per ?? t.per };
+  }
+  function classOf(state, id) { return state.profile.classes.find(c => c.id === id); }
+  function weightFactor(w) { return Math.min(1.25, Math.max(.9, 1 + ((+w || 0) - 20) / 100)); }
+
+  /** Returns { hours, parts[] } where parts explains the math. */
+  function estimate(state, a) {
+    const s = state.settings, t = typeDef(state, a.type), cls = classOf(state, a.classId);
+    const size = +a.size || 0;
+    let h = t.base + t.per * size;
+    const parts = [`${t.base} hr setup + ${t.per} hr × ${size} ${t.unit} = ${round1(h)} hrs`];
+    const dm = s.diffMult[a.difficulty] ?? 1;
+    if (dm !== 1) { h *= dm; parts.push(`× ${dm} (${a.difficulty} assignment)`); }
+    const cm = s.classMult[cls?.difficulty ?? 2] ?? 1;
+    if (cm !== 1) { h *= cm; parts.push(`× ${cm} (${['', 'easier', '', 'harder'][cls.difficulty]} class)`); }
+    if (a.research) { h *= s.researchMult; parts.push(`× ${s.researchMult} (outside research)`); }
+    if (s.weightInfluence) {
+      const wf = weightFactor(a.weight);
+      if (wf !== 1) { h *= wf; parts.push(`× ${round2(wf)} (${a.weight}% of grade)`); }
+    }
+    const pace = +state.profile.pace || 1;
+    if (pace !== 1) { h *= pace; parts.push(`× ${pace} (your pace)`); }
+    const hours = Math.max(.5, Math.round(h * 2) / 2);
+    return { hours, parts };
+  }
+  const round1 = n => Math.round(n * 10) / 10;
+  const round2 = n => Math.round(n * 100) / 100;
+
+  /** Builds a fresh step list for a type. */
+  function makeSteps(type) {
+    const t = TYPES[type] || TYPES.essay;
+    const total = t.steps.reduce((s, x) => s + x[1], 0);
+    return t.steps.map(([name, w]) => ({ name, weight: w / total, done: false, actual: null, baseline: null }));
+  }
+  /** Steps with hours attached. */
+  function stepsWithHours(state, a) {
+    const est = estimate(state, a).hours;
+    return a.steps.map((s, i) => ({ ...s, i, hours: est * s.weight }));
+  }
+  function progress(state, a) {
+    const st = stepsWithHours(state, a);
+    const total = st.reduce((t, s) => t + s.hours, 0) || 1;
+    return st.filter(s => s.done).reduce((t, s) => t + s.hours, 0) / total;
+  }
+
+  /* ---------- Availability ---------- */
+  function studyDays(state) {
+    let d = state.profile.studyDays || [];
+    if (state.settings.excludeWeekends) d = d.filter(x => x !== 0 && x !== 6);
+    return d;
+  }
+  function busyHours(state, dow) {
+    let busy = 0;
+    state.profile.classes.forEach(c => { if ((c.meetDays || []).includes(dow)) busy += +c.meetHours || 0; });
+    state.profile.commitments.forEach(c => { if ((c.days || []).includes(dow)) busy += +c.hours || 0; });
+    return busy;
+  }
+  function weekdayCapacity(state, dow) {
+    const p = state.profile;
+    if (!studyDays(state).includes(dow)) return 0;
+    return Math.max(0, Math.min(+p.studyHours || 0, (+p.freeHours || 0) - busyHours(state, dow)));
+  }
+  function capacity(state, date) {
+    if ((state.settings.daysOff || []).includes(date)) return 0;
+    return weekdayCapacity(state, parse(date).getDay());
+  }
+  function bufferDays(state) {
+    return (+state.profile.buffer || 0) + (state.settings.earlyCompletion ? (+state.settings.earlyDays || 0) : 0);
+  }
+
+  /* ---------- Scheduling ----------
+     Reverse scheduling: each assignment is placed as late as it can be
+     while still finishing by (deadline − buffer). Assignments are handled
+     latest-deadline first, so earlier deadlines are pushed earlier when
+     days fill up — which is what surfaces conflicts across assignments.
+     Planning always starts from today, so missed milestones are
+     automatically redistributed (catch-up mode). */
+  function schedule(state, t0 = today()) {
+    const capCache = {}, used = {};
+    const cap = d => (capCache[d] ??= capacity(state, d));
+    const plans = {};
+    const buf = bufferDays(state);
+
+    for (const a of state.assignments) {
+      const est = estimate(state, a);
+      const steps = stepsWithHours(state, a);
+      const remaining = steps.filter(s => !s.done).reduce((t, s) => t + s.hours, 0);
+      const plan = { a, est: est.hours, explain: est.parts, steps, remaining, alloc: {}, dayTasks: {},
+        stepDates: {}, shortfall: 0, compressed: false, start: null, finish: null, target: null, status: 'active' };
+      if (remaining < 1e-6) plan.status = 'done';
+      else if (a.due < t0) plan.status = 'pastdue';
+      else {
+        let target = addDays(a.due, -buf);
+        if (target < t0) { plan.compressed = buf > 0; target = a.due > t0 ? addDays(a.due, -1) : t0; }
+        plan.target = target;
+      }
+      plans[a.id] = plan;
+    }
+
+    const active = Object.values(plans).filter(p => p.status === 'active')
+      .sort((x, y) => y.target.localeCompare(x.target) || (+y.a.weight || 0) - (+x.a.weight || 0));
+
+    for (const p of active) {
+      let rem = p.remaining;
+      for (let d = p.target; d >= t0 && rem > 1e-6; d = addDays(d, -1)) {
+        const free = cap(d) - (used[d] || 0);
+        const take = Math.min(rem, Math.floor(free * 4 + 1e-6) / 4);
+        if (take <= 0) continue;
+        p.alloc[d] = take; used[d] = (used[d] || 0) + take; rem -= take;
+      }
+      if (rem > 1e-6) {
+        // Not enough room: spread the overflow over the remaining days and flag it.
+        p.shortfall = rem;
+        const days = [];
+        for (let d = t0; d <= p.target; d = addDays(d, 1)) if (cap(d) > 0) days.push(d);
+        if (!days.length) for (let d = t0; d <= p.target; d = addDays(d, 1)) days.push(d);
+        const per = rem / days.length;
+        days.forEach(d => { p.alloc[d] = (p.alloc[d] || 0) + per; used[d] = (used[d] || 0) + per; });
+      }
+      const days = Object.keys(p.alloc).sort();
+      p.start = days[0]; p.finish = days[days.length - 1];
+
+      // Map steps onto the timeline by cumulative hours.
+      const undone = p.steps.filter(s => !s.done);
+      let s0 = 0;
+      const intervals = undone.map(s => { const r = [s.i, s0, s0 + s.hours]; s0 += s.hours; return r; });
+      let c = 0;
+      for (const d of days) {
+        const d0 = c, d1 = c + p.alloc[d]; c = d1;
+        for (const [i, a0, a1] of intervals) {
+          const ov = Math.min(d1, a1) - Math.max(d0, a0);
+          if (ov > 1e-3) {
+            (p.dayTasks[d] ||= []).push({ i, hours: ov });
+            p.stepDates[i] = d;
+          }
+        }
+      }
+    }
+
+    // Daily totals.
+    const daily = {};
+    for (const p of active) for (const [d, h] of Object.entries(p.alloc)) {
+      daily[d] ||= { total: 0, cap: cap(d), by: {} };
+      daily[d].total += h; daily[d].by[p.a.id] = h;
+    }
+    return { plans, daily, cap, t0 };
+  }
+
+  /* ---------- Priority ---------- */
+  function priority(plan, t0 = today()) {
+    if (plan.status === 'done') return { label: 'Complete', level: 0 };
+    if (plan.status === 'pastdue') return { label: 'Past due', level: 4 };
+    const a = plan.a, w = +a.weight || 0;
+    let pts = w >= 25 ? 3 : w >= 15 ? 2 : 1;
+    pts += a.difficulty === 'hard' ? 2 : a.difficulty === 'moderate' ? 1 : 0;
+    const lead = diffDays(t0, plan.start);
+    pts += lead <= 1 ? 3 : lead <= 5 ? 2 : 0;
+    if (plan.shortfall > 0 || plan.compressed) pts += 3;
+    return pts >= 7 ? { label: 'High', level: 3 } : pts >= 4 ? { label: 'Moderate', level: 2 } : { label: 'Low', level: 1 };
+  }
+
+  /** Steps whose original milestone date has passed but are not done. */
+  function missedSteps(a, t0 = today()) {
+    return a.steps.filter(s => !s.done && s.baseline && s.baseline < t0);
+  }
+  /** Save current milestone dates as the baseline to measure against. */
+  function setBaseline(state, id) {
+    const sch = schedule(state);
+    const p = sch.plans[id]; if (!p) return;
+    p.a.steps.forEach((s, i) => { if (!s.done) s.baseline = p.stepDates[i] || p.target || s.baseline; });
+  }
+
+  /** HTML list of the work scheduled for one day across all assignments. */
+  function dayListHTML(state, sch, date) {
+    const items = Object.values(sch.plans).filter(p => p.alloc[date] > 0);
+    if (!items.length) return '';
+    return `<ul class="todo">${items.map(p => `
+      <li style="--c:var(--s${(p.a.color % COLORS) + 1})">
+        <span class="swatch" aria-hidden="true" style="margin-top:7px"></span>
+        <div><a href="plan.html?id=${encodeURIComponent(p.a.id)}"><strong>${esc(p.a.title)}</strong></a>
+          <div class="small muted">${(p.dayTasks[date] || []).map(t => `${esc(p.steps[t.i].name)} (${mins(t.hours)})`).join(' · ')}</div>
+          <div class="small muted">${sessionsText(state, p.alloc[date])}</div></div>
+        <span class="h">${hrs(p.alloc[date])}</span></li>`).join('')}</ul>`;
+  }
+
+  /* ---------- Sessions ---------- */
+  function sessionsText(state, h) {
+    const len = +state.profile.sessionLength || 60, m = Math.round(h * 60 / 5) * 5;
+    let full = Math.floor(m / len), rest = m - full * len;
+    if (rest > 0 && rest < 15 && full > 0) { rest += len; full -= 1; } // fold tiny leftovers into one longer session
+    const parts = [];
+    if (full) parts.push(`${full} × ${len}-min session${full > 1 ? 's' : ''}`);
+    if (rest) parts.push(`${rest}-min session`);
+    return parts.join(' + ') || '1 short session';
+  }
+
+
+  /* ---------- Export ---------- */
+  function download(name, text, type = 'text/plain') {
+    const blob = new Blob([text], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 500);
+  }
+  function icsEscape(s) { return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }
+  function toICS(state, ids) {
+    const sch = schedule(state);
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Due Process//Assignment Planner//EN', 'CALSCALE:GREGORIAN'];
+    const ev = (uidv, date, summary, desc) => lines.push('BEGIN:VEVENT', `UID:${uidv}@dueprocess`, `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${date.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${addDays(date, 1).replace(/-/g, '')}`,
+      `SUMMARY:${icsEscape(summary)}`, `DESCRIPTION:${icsEscape(desc)}`, 'END:VEVENT');
+    for (const id of ids) {
+      const p = sch.plans[id]; if (!p) continue;
+      const a = p.a;
+      for (const [d, tasks] of Object.entries(p.dayTasks)) {
+        const total = p.alloc[d];
+        ev(`${a.id}-${d}`, d, `${a.title}: ${hrs(total)}`,
+          tasks.map(t => `• ${p.steps[t.i].name} (${mins(t.hours)})`).join('\n'));
+      }
+      ev(`${a.id}-due`, a.due, `DUE: ${a.title}`, `${TYPES[a.type]?.label || ''} — ${a.weight || 0}% of grade`);
+    }
+    lines.push('END:VCALENDAR');
+    return lines.join('\r\n');
+  }
+
+  /* ---------- Sample data ---------- */
+  function sampleState() {
+    const s = defaults(), t = today();
+    s.profile = { ...s.profile, name: 'Sample student', studyHours: 4, freeHours: 9, buffer: 2, sessionLength: 60,
+      classes: [
+        { id: 'fin', name: 'Intermediate Finance', difficulty: 3, meetDays: [1, 3], meetHours: 1.25 },
+        { id: 'phil', name: 'Philosophy', difficulty: 2, meetDays: [2, 4], meetHours: 1.25 },
+        { id: 'acct', name: 'Accounting', difficulty: 2, meetDays: [1, 3, 5], meetHours: 1 },
+        { id: 'bmis', name: 'BMIS 235', difficulty: 1, meetDays: [2, 4], meetHours: 1.25 },
+      ],
+      commitments: [{ id: 'job', label: 'Campus job', days: [2, 4], hours: 4 }],
+    };
+    const mk = (id, title, classId, type, offset, size, weight, difficulty, done, research = false) => {
+      const steps = makeSteps(type);
+      steps.forEach((st, i) => { if (i < done) { st.done = true; st.actual = null; } });
+      return { id, title, classId, type, due: addDays(t, offset), size, weight, difficulty, research, notes: '', color: 0, created: t, steps };
+    };
+    s.assignments = [
+      mk('a1', 'Finance Final Exam', 'fin', 'exam', 9, 5, 25, 'hard', 1),
+      mk('a2', 'Research Paper', 'phil', 'paper', 13, 8, 20, 'moderate', 2, true),
+      mk('a3', 'Chapter 12 Homework', 'acct', 'homework', 7, 12, 5, 'easy', 2),
+      mk('a4', 'Final Website Project', 'bmis', 'project', 10, 3, 15, 'moderate', 2),
+    ];
+    s.assignments.forEach((a, i) => { a.color = i; });
+    s.assignments.forEach(a => setBaseline(s, a.id));
+    return s;
+  }
+  function nextColor(state) {
+    const usedC = new Set(state.assignments.map(a => a.color));
+    for (let i = 0; i < COLORS; i++) if (!usedC.has(i)) return i;
+    return state.assignments.length % COLORS;
+  }
+
+  /* ---------- Shared chrome ---------- */
+  const NAV = [
+    ['index.html', 'Home'], ['profile.html', 'My Profile'], ['new.html', 'New Assignment'],
+    ['plan.html', 'My Action Plan'], ['dashboard.html', 'My Dashboard'], ['settings.html', 'Settings'],
+  ];
+  function chrome() {
+    const page = document.body.dataset.page;
+    const header = document.getElementById('site-header');
+    if (header) header.innerHTML = `
+      <div class="wrap header-inner">
+        <a class="brand" href="index.html"><span class="seal" aria-hidden="true">§</span><span>Due Process</span></a>
+        <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+        <nav id="site-nav" aria-label="Main">${NAV.map(([href, label]) =>
+          `<a href="${href}"${href === page ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
+      </div>`;
+    const tog = header?.querySelector('.nav-toggle');
+    tog?.addEventListener('click', () => {
+      const open = header.classList.toggle('open'); tog.setAttribute('aria-expanded', open);
+    });
+    const footer = document.getElementById('site-footer');
+    if (footer) footer.innerHTML = `<div class="wrap"><p><strong>Due Process</strong> — because knowing when it's due isn't knowing when to start.</p>
+      <p class="muted small">Your data stays in this browser (localStorage). Nothing is sent anywhere. Estimates are starting assumptions — tune them in <a href="settings.html">Settings</a>.</p></div>`;
+  }
+  function toast(msg) {
+    let t = document.getElementById('toast');
+    if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+  document.addEventListener('DOMContentLoaded', chrome);
+
+  return { TYPES, DAYS, COLORS, iso, parse, addDays, today, diffDays, fmt, fmtShort, hrs, mins, esc, uid,
+    defaults, load, save, reset, typeDef, classOf, estimate, makeSteps, stepsWithHours, progress,
+    studyDays, busyHours, weekdayCapacity, capacity, bufferDays, schedule, priority, missedSteps, setBaseline,
+    sessionsText, dayListHTML, download, toICS, sampleState, nextColor, toast };
+})();

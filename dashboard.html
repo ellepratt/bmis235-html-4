@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Dashboard · Due Process</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="dashboard.html">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="page-head">
+      <div class="eyebrow">Tool three · Academic workload dashboard</div>
+      <h1 id="greeting">Your upcoming workload</h1>
+      <p>Every assignment is scheduled together, so if two deadlines compete for the same days, the earlier one starts sooner.</p>
+      <div class="btn-row">
+        <a class="btn" href="new.html">+ New assignment</a>
+        <button class="btn ghost" id="icsAll" type="button">Export all to calendar (.ics)</button>
+      </div>
+    </div>
+    <div id="dash"></div>
+  </main>
+  <footer id="site-footer"></footer>
+  <script src="js/core.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>
