@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New Assignment · Due Process</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="new.html">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="page-head">
+      <div class="eyebrow">Tool one · Start date calculator</div>
+      <h1 id="heading">New assignment</h1>
+      <p>Describe the assignment and the recommended start date updates as you type. It accounts for your availability and for every other assignment you've already planned.</p>
+    </div>
+
+    <div id="profileNotice"></div>
+
+    <div class="split">
+      <form class="card" id="form" novalidate>
+        <div class="field">
+          <label for="title">Assignment name</label>
+          <input type="text" id="title" required placeholder="e.g. Research Paper">
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="classId">Class</label>
+            <select id="classId"></select>
+          </div>
+          <div class="field">
+            <label for="type">Assignment type</label>
+            <select id="type"></select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="due">Due date</label>
+            <input type="date" id="due" required>
+          </div>
+          <div class="field">
+            <label for="size" id="sizeLabel">Number of pages</label>
+            <input type="number" id="size" min="0" step="1">
+          </div>
+          <div class="field">
+            <label for="weight">Weight (% of grade)</label>
+            <input type="number" id="weight" min="0" max="100" step="1" value="20">
+          </div>
+        </div>
+        <div class="field">
+          <span id="diffLabel" style="display:block;font-weight:600;font-size:.9rem;margin-bottom:6px">Assignment difficulty</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="diffLabel">
+            <input type="radio" name="difficulty" id="d-easy" value="easy"><label for="d-easy">Easy</label>
+            <input type="radio" name="difficulty" id="d-moderate" value="moderate" checked><label for="d-moderate">Moderate</label>
+            <input type="radio" name="difficulty" id="d-hard" value="hard"><label for="d-hard">Hard</label>
+          </div>
+        </div>
+        <div class="field">
+          <label class="check"><input type="checkbox" id="research"> Requires outside research</label>
+        </div>
+        <div class="field">
+          <label for="notes">Notes <span class="muted">(optional)</span></label>
+          <textarea id="notes" placeholder="Rubric details, professor's tips, links…"></textarea>
+        </div>
+        <p class="small muted" id="typeChangeNote" hidden>Changing the type replaces the milestone list and clears its checkmarks.</p>
+        <div class="btn-row">
+          <button class="btn" type="submit" id="saveBtn">Save &amp; build action plan</button>
+          <a class="btn quiet" href="dashboard.html">Cancel</a>
+        </div>
+        <p class="small" id="formError" style="color:var(--bad)" role="alert"></p>
+      </form>
+
+      <div class="stack" aria-live="polite">
+        <div class="result-hero" id="result"></div>
+        <div class="card" id="preview"></div>
+      </div>
+    </div>
+  </main>
+  <footer id="site-footer"></footer>
+  <script src="js/core.js"></script>
+  <script src="js/new.js"></script>
+</body>
+</html>
