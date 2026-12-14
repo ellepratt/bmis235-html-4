@@ -562,8 +562,21 @@ const DP = (() => {
     if (footer) footer.innerHTML = `<div class="wrap footer-grid">
       <div><p><strong>Due Process</strong> — because knowing when it's due isn't knowing when to start.</p>
       <p class="muted small">Your plans stay in this browser (localStorage). Only what you type into the AI Planner or the study coach is sent to the AI to answer you. Estimates are starting assumptions; tune them in <a href="settings.html">Settings</a>.</p></div>
-      <div class="footer-name"><p>Built by <strong>${OWNER}</strong></p><p class="muted small">BMIS 235 Final Project · Gonzaga University · <a href="presentation.html">Presentation</a></p></div></div>`;
+      <div class="footer-name"><p class="footer-owner">${OWNER}</p><p class="muted small">BMIS 235 Final Project · Gonzaga University · <a href="presentation.html">Presentation</a></p></div></div>`;
   }
+  // When the visitor came from the presentation deck, show a way back to the slide.
+  function deckBack() {
+    let on = false;
+    try {
+      if (new URLSearchParams(location.search).get('from') === 'deck') sessionStorage.setItem('dueProcess.deck', '1');
+      on = sessionStorage.getItem('dueProcess.deck') === '1';
+    } catch (e) { /* storage blocked */ }
+    if (!on || document.querySelector('.deck-back')) return;
+    const a = document.createElement('a');
+    a.className = 'deck-back'; a.href = 'presentation.html'; a.textContent = '← Back to presentation';
+    document.body.appendChild(a);
+  }
+  document.addEventListener('DOMContentLoaded', deckBack);
   function toast(msg) {
     let t = document.getElementById('toast');
     if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }

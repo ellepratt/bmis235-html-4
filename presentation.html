@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Due Process · Presentation</title>
+  <title>Elle Pratt · Due Process presentation</title>
   <meta name="description" content="Final presentation: Due Process by Elle Pratt.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,14 +13,16 @@
 </head>
 <body class="slide-body">
   <main class="slide">
+    <!-- TOP: name -->
     <header class="slide-top">
-      <div class="slide-name">Elle Pratt</div>
-      <div class="slide-sub">BMIS 235 · Final Project · <span class="seal-inline">§</span> Due Process</div>
+      <h1 class="slide-name">Elle Pratt</h1>
+      <div class="slide-sub">BMIS 235 · Final Project · <span class="seal-inline" aria-hidden="true">§</span> Due Process</div>
     </header>
 
     <div class="slide-main">
+      <!-- LEFT: three-line problem statement (word-for-word the same as the home page) -->
       <section class="slide-problem" aria-labelledby="p-h">
-        <h1 id="p-h">The problem</h1>
+        <h2 id="p-h">The problem</h2>
         <dl>
           <dt>The problem</dt>
           <dd>I organize assignments by when they're due, not by how long they'll take, so I start big assignments too late.</dd>
@@ -31,21 +33,29 @@
         </dl>
       </section>
 
+      <!-- RIGHT: two cards -->
       <nav class="slide-cards" aria-label="Presentation sections">
-        <a class="slide-card" href="index.html">
-          <span class="slide-card-k">The solution</span>
+        <a class="slide-card" href="breakdown.html?from=deck" id="card-solution">
+          <span class="slide-card-k">The solution <kbd>1</kbd></span>
           <span class="slide-card-t">Due Process</span>
-          <span class="slide-card-d">An AI assignment planner that works backward from deadlines: it breaks the directions into deliverables, schedules them around my week, and tells me what to do today.</span>
-          <span class="slide-card-go">Open the live site →</span>
+          <span class="slide-card-d">An AI assignment planner that works backward from the deadline: it breaks the directions into deliverables, schedules them around my week, and tells me what to do today.</span>
+          <span class="slide-card-go">Open the live tool →</span>
         </a>
-        <a class="slide-card alt" href="takeaways.html">
-          <span class="slide-card-k">Takeaways</span>
+        <a class="slide-card alt" href="takeaways.html" id="card-takeaways">
+          <span class="slide-card-k">Takeaways <kbd>2</kbd></span>
           <span class="slide-card-t">What I learned</span>
           <span class="slide-card-d">What this made me think, my biggest lesson, and the hardest part and how I got through it.</span>
           <span class="slide-card-go">Open takeaways →</span>
         </a>
       </nav>
     </div>
+
+    <footer class="slide-foot">
+      <a href="index.html">Home page</a>
+      <span class="slide-hint">Keys: <kbd>1</kbd> solution · <kbd>2</kbd> takeaways · <kbd>T</kbd> practice timer</span>
+      <button type="button" class="slide-timer" id="timer" hidden aria-live="off" title="Click to start or pause · double-click to reset">2:00</button>
+    </footer>
   </main>
+  <script src="js/slides.js"></script>
 </body>
 </html>
