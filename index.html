@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Due Process</title>
-  <meta name="description" content="Due Process works backward from your deadlines to tell you when to start, what to do each day, and how long to spend.">
+  <meta name="description" content="Due Process works backward from your deadlines, using AI to break assignments into deliverables, so you know when to start, what to do each day, and how long to spend.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -15,19 +15,32 @@
   <main>
     <section class="hero">
       <div class="wrap">
-        <div class="eyebrow">Assignment planning, worked backward</div>
+        <div class="eyebrow">Assignment planning, worked backward · by Elle Pratt</div>
         <h1>Due Process</h1>
         <p class="tagline">Because knowing when it's due isn't knowing when to start.</p>
-        <p class="lead">Most planners sort assignments by deadline. A deadline doesn't tell you how long a paper takes, how much it's worth, or what else is due that week. Due Process works backward from each deadline to give you a start date, daily milestones, and a schedule that fits around your classes, job, and everything else.</p>
+        <p class="lead">Paste in an assignment's directions and Due Process uses AI to split it into deliverables and work sessions, estimate the time for each, and schedule them backward from the deadline around your classes, job, and other assignments. You get a start date, a daily to-do list, and a calendar you can edit.</p>
         <div class="btn-row">
-          <a class="btn" href="new.html">Plan an assignment</a>
-          <a class="btn ghost" href="profile.html">Set up my profile</a>
+          <a class="btn" href="breakdown.html">Break down an assignment with AI</a>
+          <button class="btn ghost" id="openCoach" type="button">Ask the study coach</button>
           <button class="btn ghost" id="loadSample" type="button">Try it with sample data</button>
         </div>
       </div>
     </section>
 
     <div class="wrap">
+      <!-- ============ THE PROBLEM ============ -->
+      <section class="block" id="problem">
+        <div class="eyebrow">The problem</div>
+        <h2>The problem</h2>
+        <div class="card">
+          <dl class="statement">
+            <div><dt>The problem</dt><dd>I organize assignments by when they're due, not by how long they'll take, so I start big assignments too late.</dd></div>
+            <div><dt>How I found it</dt><dd>Late nights finishing papers I thought would take an evening, and weeks where an exam, a paper and a project all landed at once because I didn't see the workload coming.</dd></div>
+            <div><dt>What “fixed” looks like</dt><dd>I know when to start each assignment, how much time to give it, and what to finish each day, without planning it all by hand.</dd></div>
+          </dl>
+        </div>
+      </section>
+
       <section class="block" id="today-section" hidden>
         <div class="card accent">
           <div class="card-head"><h2>Today</h2><a href="dashboard.html" class="small">Open dashboard →</a></div>
@@ -35,57 +48,68 @@
         </div>
       </section>
 
-      <section class="block">
-        <div class="eyebrow">The problem</div>
-        <h2>Problem statement</h2>
-        <div class="card">
-          <dl class="statement">
-            <div><dt>The problem</dt><dd>I organize assignments by when they're due, not by how long they'll take, so I start big assignments too late.</dd></div>
-            <div><dt>How I know it's real</dt><dd>Late nights finishing papers I thought would take an evening, and weeks where an exam, a paper and a project all landed at once because I didn't see the workload coming.</dd></div>
-            <div><dt>What “fixed” looks like</dt><dd>I know when to start each assignment, how much time to give it, and what to finish each day, without planning it all by hand.</dd></div>
-          </dl>
+      <!-- ============ THE SOLUTION ============ -->
+      <section class="block" id="solution">
+        <div class="eyebrow">The solution</div>
+        <h2>The solution: Due Process</h2>
+        <p class="muted" style="max-width:70ch">A planner that tells you <strong>when to start</strong>, not just when something is due. It uses AI to help you plan and decide, analytics to show workload you couldn't see before, and automation to do the scheduling you used to do by hand.</p>
+        <div class="grid three">
+          <a class="card feature" href="breakdown.html">
+            <div class="eyebrow">AI · Start here</div>
+            <h3>AI Assignment Planner</h3>
+            <p class="muted">Upload or paste the directions. AI pulls out the deliverables, estimates the time for each, and spaces them out before the deadline. You can edit the minutes, the day, or whether something is a deliverable, then view it as a to-do list or calendar and export it.</p>
+          </a>
+          <button class="card feature" type="button" id="openCoach2">
+            <div class="eyebrow">AI</div>
+            <h3>Study Coach chatbot</h3>
+            <p class="muted">Ask anything about assignments, studying or school, like “what should I work on today?” or “I'm behind, help.” It uses your saved plans for personal advice. Available on every page.</p>
+          </button>
+          <a class="card feature" href="new.html">
+            <div class="eyebrow">Automation</div>
+            <h3>Start Date Calculator</h3>
+            <p class="muted">Enter an assignment's type, length, weight and difficulty to get a recommended start date and step-by-step milestones that fit around everything else you have due.</p>
+          </a>
+          <a class="card feature" href="plan.html">
+            <div class="eyebrow">Automation</div>
+            <h3>Step-by-Step Action Plan</h3>
+            <p class="muted">Check off milestones, log actual time, edit steps and minutes, and add your own. If you fall behind, catch-up mode redistributes the remaining work from today.</p>
+          </a>
+          <a class="card feature" href="dashboard.html">
+            <div class="eyebrow">Analytics</div>
+            <h3>Workload Dashboard</h3>
+            <p class="muted">Today's to-do list, a daily workload chart against your free time, overload warnings, priorities, and how accurate your time estimates have been.</p>
+          </a>
+          <a class="card feature" href="calendar.html">
+            <div class="eyebrow">Analytics</div>
+            <h3>Calendar</h3>
+            <p class="muted">A month view of every work session, deliverable and deadline, exportable to Google Calendar, Apple Calendar or Outlook.</p>
+          </a>
         </div>
-      </section>
 
-      <section class="block">
-        <div class="eyebrow">How it works</div>
-        <h2>From deadline to daily plan in five steps</h2>
+        <h3 style="margin-top:28px">How it works</h3>
         <ol class="steps-flow">
-          <li><strong>Set up your profile</strong>Classes, schedule, commitments, study hours, and pace, entered once.</li>
-          <li><strong>Enter an assignment</strong>Deadline, grade weight, length, type, and difficulty.</li>
-          <li><strong>Calculate the workload</strong>Estimate the hours and spread them across the days you actually have free.</li>
-          <li><strong>Get an action plan</strong>A recommended start date and step-by-step milestones.</li>
-          <li><strong>Track and adjust</strong>Check off milestones. Anything you miss gets redistributed from today.</li>
+          <li><strong>Set up your profile</strong>Classes, schedule, job and activities, study hours and pace, entered once.</li>
+          <li><strong>Add an assignment</strong>Paste the directions into the AI Planner, or enter the details yourself.</li>
+          <li><strong>Calculate the workload</strong>Estimate the hours and spread them across the days you're actually free.</li>
+          <li><strong>Get an action plan</strong>A start date, deliverables, and what to do each day, all editable.</li>
+          <li><strong>Track and adjust</strong>Check things off, log real time, and missed work gets rescheduled automatically.</li>
         </ol>
       </section>
 
-      <section class="block">
-        <div class="eyebrow">The tools</div>
-        <h2>Three tools, one schedule</h2>
-        <div class="grid three">
-          <a class="card" href="new.html">
-            <div class="eyebrow">Tool one</div>
-            <h3>Start Date Calculator</h3>
-            <p class="muted">Enter an assignment and see when you need to begin, based on how much work it is and when you're free, not just the due date.</p>
-          </a>
-          <a class="card" href="plan.html">
-            <div class="eyebrow">Tool two</div>
-            <h3>Step-by-Step Planner</h3>
-            <p class="muted">Each assignment type is broken into milestones with time estimates and target dates. Check them off as you go.</p>
-          </a>
-          <a class="card" href="dashboard.html">
-            <div class="eyebrow">Tool three</div>
-            <h3>Workload Dashboard</h3>
-            <p class="muted">All your assignments together: today's to-do list, daily workload, conflicts, and how good your estimates have been.</p>
-          </a>
-        </div>
-      </section>
-
-      <section class="block">
+      <!-- ============ DID IT WORK? ============ -->
+      <section class="block" id="did-it-work">
         <div class="eyebrow">Testing</div>
-        <h2>Did it work? Testing results</h2>
-        <p class="muted">I used Due Process to plan real finals and end-of-semester assignments. Record your numbers before and after using it; they're saved in this browser.</p>
+        <h2>Did it work?</h2>
         <div class="card">
+          <dl class="statement">
+            <div><dt>How it was used, and by whom</dt><dd class="fill-me">[Write in your own words: who used Due Process (you, a classmate), on which real assignments, and for how long.]</dd></div>
+            <div><dt>Did it fix the problem? How do you know</dt><dd class="fill-me">[Write in your own words: what changed. Use your before/after numbers from the testing log below, like assignments started on time or fewer late nights.]</dd></div>
+            <div><dt>What I changed after testing</dt><dd class="fill-me">[Write in your own words. Changes made after testing: added optional details (own time estimate, daily limit, “can't start before” date, checkpoint dates), custom steps, editing step minutes after the plan is built, the AI Planner that reads real directions, and the study coach. Add what your tester said.]</dd></div>
+          </dl>
+        </div>
+
+        <details class="more" style="margin-top:16px">
+          <summary>My testing log <span class="muted">(before/after measurements; saved in this browser only)</span></summary>
           <div class="table-wrap">
             <table id="testing">
               <thead><tr><th>Measure</th><th>Before Due Process</th><th>After Due Process</th></tr></thead>
@@ -103,12 +127,13 @@
             </div>
           </div>
           <p class="small muted" id="estimate-accuracy"></p>
-        </div>
+        </details>
       </section>
     </div>
   </main>
-  <footer id="site-footer"></footer>
+  <footer id="site-footer"><div class="wrap"><p>Built by <strong>Elle Pratt</strong> · BMIS 235 Final Project · Gonzaga University</p></div></footer>
   <script src="js/core.js"></script>
+  <script src="js/ai.js"></script>
   <script src="js/home.js"></script>
 </body>
 </html>

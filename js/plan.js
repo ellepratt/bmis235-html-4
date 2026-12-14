@@ -105,7 +105,7 @@
       const late = p.lateSteps.includes(s.i);
       return `<li class="${s.done ? 'done' : ''} ${isMissed || late ? 'missed' : ''}">
         <input type="checkbox" data-step="${s.i}" id="s${s.i}" ${s.done ? 'checked' : ''}>
-        <div><label for="s${s.i}" class="name" style="margin:0;font-size:1rem">${esc(s.name)}</label>
+        <div><label for="s${s.i}" class="name" style="margin:0;font-size:1rem">${esc(s.name)}</label>${s.deliverable ? '<span class="tag-deliv">Deliverable</span>' : ''}
           <div class="meta">${mins(s.hours)} ${s.auto ? 'estimated' : '<span class="tag-own">your time</span>'}${s.by ? ` · checkpoint ${DP.fmtShort(s.by)}` : ''}</div>
           ${s.done ? `<div class="actual"><label for="act${s.i}" style="margin:0;font-weight:500">Actual time</label>
             <input type="number" min="0" step="5" id="act${s.i}" data-actual="${s.i}" value="${s.actual ?? ''}" placeholder="min"> min</div>` : ''}

@@ -267,6 +267,34 @@ const DP = (() => {
         } else cursor = d < lower ? lower : d;
       }
 
+      if (p.shortfall > 1e-6) {
+        // Doesn't fit. Rather than cramming into the first days, re-plan this assignment
+        // forward across every allowed day: each day gets its free time plus an even
+        // share of the overflow, so the overload is visible but spread out.
+        for (const d of Object.keys(mine)) used[d] -= mine[d];
+        for (const k of Object.keys(mine)) delete mine[k];
+        const span = [];
+        for (let x = lower; x <= p.target; x = addDays(x, 1)) span.push(x);
+        const free = span.map(d => Math.max(0, Math.min(cap(d) - (used[d] || 0), dayCap)));
+        const totalFree = free.reduce((t, x) => t + x, 0);
+        const need = undone.reduce((t, s) => t + s.hours, 0);
+        const extra = Math.max(0, need - totalFree) / span.length;
+        const scale = totalFree > need ? need / totalFree : 1;
+        const bucket = free.map(f => f * scale + extra);
+        p.shortfall = Math.max(0, need - totalFree);
+        let di = 0;
+        for (const st of undone) {
+          const sa = p.stepAlloc[st.i] = {};
+          let rem = st.hours;
+          while (rem > 1e-6 && di < span.length) {
+            const take = Math.min(rem, bucket[di]);
+            if (take > 1e-6) { put(sa, span[di], take); bucket[di] -= take; rem -= take; }
+            if (bucket[di] <= 1e-6) di++;
+          }
+          if (rem > 1e-6) put(sa, span[span.length - 1], rem);
+        }
+      }
+
       p.alloc = mine;
       const days = Object.keys(mine).sort();
       p.start = days[0]; p.finish = days[days.length - 1];
@@ -398,6 +426,42 @@ const DP = (() => {
     return { render };
   }
 
+  /* ---------- Month calendar grid ---------- */
+  function monthHTML(y, m, cell, t0 = today()) {
+    const first = new Date(y, m, 1, 12), lead = first.getDay(), n = new Date(y, m + 1, 0).getDate();
+    let html = `<div class="month"><h3 class="month-title">${first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h3>
+      <div class="month-grid" role="grid">${DAYS.map(d => `<div class="dow" role="columnheader">${d}</div>`).join('')}`;
+    for (let i = 0; i < lead; i++) html += '<div class="day empty" aria-hidden="true"></div>';
+    for (let d = 1; d <= n; d++) {
+      const isoD = `${y}-${pad(m + 1)}-${pad(d)}`;
+      html += `<div class="day${isoD === t0 ? ' today' : ''}${isoD < t0 ? ' past' : ''}" data-date="${isoD}" role="gridcell"><div class="dnum">${d}</div>${cell(isoD)}</div>`;
+    }
+    return html + '</div></div>';
+  }
+  /** Months (as [year, month]) spanning two ISO dates. */
+  function monthsBetween(a, b) {
+    const out = []; let d = parse(a); d.setDate(1);
+    const end = parse(b);
+    while (d <= end || (d.getFullYear() === end.getFullYear() && d.getMonth() === end.getMonth())) {
+      out.push([d.getFullYear(), d.getMonth()]); d = new Date(d.getFullYear(), d.getMonth() + 1, 1, 12);
+      if (out.length > 12) break;
+    }
+    return out;
+  }
+  function icsFile(events) {
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Due Process//Assignment Planner//EN', 'CALSCALE:GREGORIAN'];
+    events.forEach(e => lines.push('BEGIN:VEVENT', `UID:${e.uid}@dueprocess`, `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${e.date.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${addDays(e.date, 1).replace(/-/g, '')}`,
+      `SUMMARY:${icsEscape(e.summary)}`, `DESCRIPTION:${icsEscape(e.description || '')}`, 'END:VEVENT'));
+    lines.push('END:VCALENDAR');
+    return lines.join('\r\n');
+  }
+  function googleCalURL(date, title, details = '') {
+    const d0 = date.replace(/-/g, ''), d1 = addDays(date, 1).replace(/-/g, '');
+    return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${d0}/${d1}&details=${encodeURIComponent(details)}`;
+  }
+
   /* ---------- Sessions ---------- */
   function sessionsText(state, h) {
     const len = +state.profile.sessionLength || 60, m = Math.round(h * 60 / 5) * 5;
@@ -474,9 +538,11 @@ const DP = (() => {
   }
 
   /* ---------- Shared chrome ---------- */
+  const OWNER = 'Elle Pratt';
   const NAV = [
-    ['index.html', 'Home'], ['profile.html', 'My Profile'], ['new.html', 'New Assignment'],
-    ['plan.html', 'My Action Plan'], ['dashboard.html', 'My Dashboard'], ['settings.html', 'Settings'],
+    ['index.html', 'Home'], ['breakdown.html', 'AI Planner'], ['new.html', 'New Assignment'],
+    ['plan.html', 'Action Plan'], ['dashboard.html', 'Dashboard'], ['calendar.html', 'Calendar'],
+    ['profile.html', 'Profile'], ['settings.html', 'Settings'],
   ];
   function chrome() {
     const page = document.body.dataset.page;
@@ -493,8 +559,10 @@ const DP = (() => {
       const open = header.classList.toggle('open'); tog.setAttribute('aria-expanded', open);
     });
     const footer = document.getElementById('site-footer');
-    if (footer) footer.innerHTML = `<div class="wrap"><p><strong>Due Process</strong> — because knowing when it's due isn't knowing when to start.</p>
-      <p class="muted small">Your data stays in this browser (localStorage). Nothing is sent anywhere. Estimates are starting assumptions — tune them in <a href="settings.html">Settings</a>.</p></div>`;
+    if (footer) footer.innerHTML = `<div class="wrap footer-grid">
+      <div><p><strong>Due Process</strong> — because knowing when it's due isn't knowing when to start.</p>
+      <p class="muted small">Your plans stay in this browser (localStorage). Only what you type into the AI Planner or the study coach is sent to the AI to answer you. Estimates are starting assumptions; tune them in <a href="settings.html">Settings</a>.</p></div>
+      <div class="footer-name"><p>Built by <strong>${OWNER}</strong></p><p class="muted small">BMIS 235 Final Project · Gonzaga University · <a href="presentation.html">Presentation</a></p></div></div>`;
   }
   function toast(msg) {
     let t = document.getElementById('toast');
@@ -504,7 +572,7 @@ const DP = (() => {
   }
   document.addEventListener('DOMContentLoaded', chrome);
 
-  return { TYPES, DAYS, COLORS, iso, parse, addDays, today, diffDays, fmt, fmtShort, hrs, mins, esc, uid,
+  return { OWNER, monthHTML, monthsBetween, icsFile, googleCalURL, TYPES, DAYS, COLORS, iso, parse, addDays, today, diffDays, fmt, fmtShort, hrs, mins, esc, uid,
     defaults, load, save, reset, typeDef, classOf, estimate, makeSteps, stepsWithHours, progress,
     studyDays, busyHours, weekdayCapacity, capacity, bufferDays, schedule, priority, missedSteps, setBaseline,
     sessionsText, dayListHTML, newStep, averageWeight, fillBaselines, stepEditor, download, toICS, sampleState, nextColor, toast };

@@ -131,7 +131,7 @@
       ${notices}
       ${p.status === 'active' ? `<ol class="milestones">${p.steps.map(s => `
         <li class="${s.done ? 'done' : ''}"><span aria-hidden="true">${s.done ? '✓' : '○'}</span>
-          <div><div class="name">${esc(s.name)}</div><div class="meta">${mins(s.hours)} ${s.auto ? 'estimated' : '<span class="tag-own">your time</span>'}${s.by ? ` · finish by ${DP.fmtShort(s.by)}` : ''}</div></div>
+          <div><div class="name">${esc(s.name)}${s.deliverable ? '<span class="tag-deliv">Deliverable</span>' : ''}</div><div class="meta">${mins(s.hours)} ${s.auto ? 'estimated' : '<span class="tag-own">your time</span>'}${s.by ? ` · finish by ${DP.fmtShort(s.by)}` : ''}</div></div>
           <div class="when">${s.done ? 'Done' : fmt(p.stepDates[s.i])}</div></li>`).join('')}</ol>` : ''}
       <details><summary>How was ${hrs(p.est)} calculated?</summary>
         <ul class="explain">${p.explain.map(x => `<li>${esc(x)}</li>`).join('')}<li>Rounded to the nearest ${a.customHours ? 'quarter' : 'half'} hour: ${hrs(p.formulaEst)}.</li>

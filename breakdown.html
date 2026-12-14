@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Planner · Due Process</title>
+  <meta name="description" content="Paste or upload assignment directions and get AI-suggested deliverables, time estimates and dates you can edit, then save to your plan or calendar.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="breakdown.html">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="page-head">
+      <div class="eyebrow">Due Process AI · Assignment breakdown</div>
+      <h1>Break down an assignment</h1>
+      <p>Paste or upload the assignment directions. AI splits the work into deliverables and work sessions, estimates the time for each, and spaces them out before the deadline around your schedule. You can edit everything: the time, the day, and whether something is a deliverable. Then save it to your plan, see it as a to-do list or calendar, or export it to your calendar app.</p>
+      <span class="ai-status" id="aiStatus">Checking AI…</span>
+    </div>
+
+    <section class="card accent" aria-labelledby="s1">
+      <h2 id="s1">1 · The assignment</h2>
+      <form id="form" novalidate>
+        <div class="row">
+          <div class="field">
+            <label for="title">Assignment name</label>
+            <input type="text" id="title" placeholder="e.g. Final Website Project" required>
+          </div>
+          <div class="field">
+            <label for="classId">Class</label>
+            <select id="classId"></select>
+          </div>
+          <div class="field">
+            <label for="type">Type</label>
+            <select id="type"></select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="start">Start working from</label>
+            <input type="date" id="start">
+          </div>
+          <div class="field">
+            <label for="due">Due date</label>
+            <input type="date" id="due" required>
+          </div>
+          <div class="field">
+            <label for="weight">Weight (% of grade)</label>
+            <input type="number" id="weight" min="0" max="100" value="15">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="directions">Assignment directions</label>
+          <div class="dropzone" id="drop">
+            <div>Drop a file here (PDF, Word .docx, .txt or .md), or</div>
+            <label class="btn sm quiet" style="display:inline-flex">Upload directions<input type="file" id="file" accept=".pdf,.docx,.txt,.md,.text,application/pdf,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></label>
+            <button type="button" class="btn sm quiet" id="sampleBtn">Try an example</button>
+            <div class="small muted" id="fileMsg" aria-live="polite"></div>
+          </div>
+          <textarea id="directions" style="margin-top:10px" placeholder="Paste the directions, rubric or prompt here. Include any checkpoint dates (e.g. “outline due Dec 9”), length requirements, number of sources, and what you have to turn in." maxlength="20000"></textarea>
+          <div class="counter" id="counter">0 / 20,000</div>
+        </div>
+        <div class="field">
+          <label for="notes">Anything the planner should know? <span class="muted">(optional)</span></label>
+          <input type="text" id="notes" placeholder="e.g. My group meets Mondays · I already picked a topic · I'm slow at writing">
+        </div>
+        <div class="btn-row">
+          <button class="btn" type="submit" id="goBtn">Build my plan with AI</button>
+          <button class="btn ghost" type="button" id="offlineBtn">Use the offline planner</button>
+          <span id="busy" class="small muted" aria-live="polite"></span>
+        </div>
+        <p class="small" id="formError" style="color:var(--bad);margin-top:10px" role="alert"></p>
+      </form>
+    </section>
+
+    <section class="card" id="result" style="margin-top:20px" hidden aria-labelledby="s2">
+      <div class="card-head">
+        <h2 id="s2">2 · Your plan</h2>
+        <span class="badge" id="sourceBadge"></span>
+      </div>
+      <p id="summary"></p>
+      <div class="stats" id="stats" style="margin-bottom:16px"></div>
+      <div id="planWarnings"></div>
+
+      <div class="tabs" role="tablist" aria-label="Plan views">
+        <button role="tab" aria-selected="true" aria-controls="view-edit" id="tab-edit" data-view="edit">Edit plan</button>
+        <button role="tab" aria-selected="false" aria-controls="view-todo" id="tab-todo" data-view="todo">To-do list</button>
+        <button role="tab" aria-selected="false" aria-controls="view-cal" id="tab-cal" data-view="cal">Calendar</button>
+      </div>
+
+      <div role="tabpanel" id="view-edit" aria-labelledby="tab-edit">
+        <p class="small muted">Uncheck anything you don't want. Change the minutes, the day, or whether it's a <strong>deliverable</strong> (something you hand in or present). Then use <em>Fit to my schedule</em> to re-space it around your free time.</p>
+        <ul class="items" id="items"></ul>
+        <div class="btn-row" style="margin-top:12px">
+          <button class="btn sm" type="button" id="addItem">+ Add item</button>
+          <button class="btn sm ghost" type="button" id="fitBtn">Fit to my schedule</button>
+          <button class="btn sm quiet" type="button" id="sortBtn">Sort by date</button>
+        </div>
+      </div>
+      <div role="tabpanel" id="view-todo" aria-labelledby="tab-todo" hidden></div>
+      <div role="tabpanel" id="view-cal" aria-labelledby="tab-cal" hidden></div>
+
+      <div id="tipsWrap" style="margin-top:20px"></div>
+
+      <div class="btn-row" style="margin-top:20px;border-top:1px solid var(--line);padding-top:16px">
+        <button class="btn" type="button" id="saveBtn">Save to my plans</button>
+        <button class="btn ghost" type="button" id="icsBtn">Add to calendar (.ics)</button>
+        <button class="btn quiet" type="button" id="copyBtn">Copy to-do list</button>
+        <button class="btn quiet" type="button" id="printBtn">Print</button>
+        <button class="btn quiet" type="button" id="askBtn">Ask the coach about this</button>
+        <button class="btn danger" type="button" id="clearBtn">Start over</button>
+      </div>
+      <p class="small muted" style="margin-top:10px"><strong>Save to my plans</strong> adds this as an assignment with these steps, so it shows on your Dashboard, Calendar and Action Plan and tracks progress. The <strong>.ics</strong> file works with Google Calendar, Apple Calendar and Outlook.</p>
+    </section>
+  </main>
+  <footer id="site-footer"></footer>
+  <script src="js/core.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/breakdown.js"></script>
+</body>
+</html>
