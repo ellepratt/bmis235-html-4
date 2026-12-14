@@ -13,46 +13,40 @@
 <body data-page="index.html">
   <header id="site-header"></header>
   <main>
-    <section class="hero">
+    <!-- ============ 1. THE PROBLEM (top) ============ -->
+    <section class="hero problem-hero" id="problem" aria-labelledby="problem-h">
       <div class="wrap">
-        <div class="eyebrow">Assignment planning, worked backward · by Elle Pratt</div>
-        <h1>Due Process</h1>
-        <p class="tagline">Because knowing when it's due isn't knowing when to start.</p>
-        <p class="lead">Paste in an assignment's directions and Due Process uses AI to split it into deliverables and work sessions, estimate the time for each, and schedule them backward from the deadline around your classes, job, and other assignments. You get a start date, a daily to-do list, and a calendar you can edit.</p>
-        <div class="btn-row">
-          <a class="btn" href="breakdown.html">Break down an assignment with AI</a>
-          <button class="btn ghost" id="openCoach" type="button">Ask the study coach</button>
-          <button class="btn ghost" id="loadSample" type="button">Try it with sample data</button>
-        </div>
+        <div class="eyebrow">1 · The problem</div>
+        <h1 id="problem-h" class="visually-hidden">The problem</h1>
+        <!-- Keep these three lines word-for-word identical to presentation.html -->
+        <dl class="problem-lines">
+          <div><dt>The problem</dt><dd>I organize assignments by when they're due, not by how long they'll take, so I start big assignments too late.</dd></div>
+          <div><dt>How I found it</dt><dd>Late nights finishing papers I thought would take an evening, and weeks where an exam, a paper and a project all landed at once because I didn't see the workload coming.</dd></div>
+          <div><dt>What “fixed” looks like</dt><dd>I know when to start each assignment, how much time to give it, and what to finish each day, without planning it all by hand.</dd></div>
+        </dl>
       </div>
     </section>
 
     <div class="wrap">
-      <!-- ============ THE PROBLEM ============ -->
-      <section class="block" id="problem">
-        <div class="eyebrow">The problem</div>
-        <h2>The problem</h2>
-        <div class="card">
-          <dl class="statement">
-            <div><dt>The problem</dt><dd>I organize assignments by when they're due, not by how long they'll take, so I start big assignments too late.</dd></div>
-            <div><dt>How I found it</dt><dd>Late nights finishing papers I thought would take an evening, and weeks where an exam, a paper and a project all landed at once because I didn't see the workload coming.</dd></div>
-            <div><dt>What “fixed” looks like</dt><dd>I know when to start each assignment, how much time to give it, and what to finish each day, without planning it all by hand.</dd></div>
-          </dl>
+      <!-- ============ 2. THE SOLUTION ============ -->
+      <section class="block" id="solution" aria-labelledby="solution-h">
+        <div class="eyebrow">2 · The solution</div>
+        <h2 id="solution-h" class="solution-title">Due Process</h2>
+        <p class="tagline-dark">Because knowing when it's due isn't knowing when to start.</p>
+        <p class="muted" style="max-width:70ch">Paste in an assignment's directions and Due Process uses AI to split it into deliverables and work sessions, estimate the time for each, and schedule them backward from the deadline around your classes, job, and other assignments. You get a start date, a daily to-do list, and a calendar you can edit.</p>
+        <div class="btn-row">
+          <a class="btn" href="breakdown.html">Open the tool: break down an assignment →</a>
+          <button class="btn ghost" id="openCoach" type="button">Ask the study coach</button>
+          <button class="btn ghost" id="loadSample" type="button">Try it with sample data</button>
+          <a class="btn ghost" href="presentation.html">View presentation</a>
         </div>
-      </section>
 
-      <section class="block" id="today-section" hidden>
-        <div class="card accent">
-          <div class="card-head"><h2>Today</h2><a href="dashboard.html" class="small">Open dashboard →</a></div>
+        <div class="card accent" id="today-section" hidden style="margin-top:24px">
+          <div class="card-head"><h3>Today</h3><a href="dashboard.html" class="small">Open dashboard →</a></div>
           <div id="today"></div>
         </div>
-      </section>
 
-      <!-- ============ THE SOLUTION ============ -->
-      <section class="block" id="solution">
-        <div class="eyebrow">The solution</div>
-        <h2>The solution: Due Process</h2>
-        <p class="muted" style="max-width:70ch">A planner that tells you <strong>when to start</strong>, not just when something is due. It uses AI to help you plan and decide, analytics to show workload you couldn't see before, and automation to do the scheduling you used to do by hand.</p>
+        <h3 style="margin-top:28px">The tools</h3>
         <div class="grid three">
           <a class="card feature" href="breakdown.html">
             <div class="eyebrow">AI · Start here</div>
@@ -97,14 +91,14 @@
       </section>
 
       <!-- ============ DID IT WORK? ============ -->
-      <section class="block" id="did-it-work">
-        <div class="eyebrow">Testing</div>
-        <h2>Did it work?</h2>
+      <section class="block" id="did-it-work" aria-labelledby="dw-h">
+        <div class="eyebrow">3 · Did it work?</div>
+        <h2 id="dw-h">Did it work?</h2>
         <div class="card">
           <dl class="statement">
             <div><dt>How it was used, and by whom</dt><dd class="fill-me">[Write in your own words: who used Due Process (you, a classmate), on which real assignments, and for how long.]</dd></div>
             <div><dt>Did it fix the problem? How do you know</dt><dd class="fill-me">[Write in your own words: what changed. Use your before/after numbers from the testing log below, like assignments started on time or fewer late nights.]</dd></div>
-            <div><dt>What I changed after testing</dt><dd class="fill-me">[Write in your own words. Changes made after testing: added optional details (own time estimate, daily limit, “can't start before” date, checkpoint dates), custom steps, editing step minutes after the plan is built, the AI Planner that reads real directions, and the study coach. Add what your tester said.]</dd></div>
+            <div><dt>What you changed after testing</dt><dd class="fill-me">[Write in your own words. Changes made after testing: added optional details (own time estimate, daily limit, “can't start before” date, checkpoint dates), custom steps, editing step minutes after the plan is built, the AI Planner that reads real directions, and the study coach. Add what your tester said.]</dd></div>
           </dl>
         </div>
 
@@ -131,7 +125,7 @@
       </section>
     </div>
   </main>
-  <footer id="site-footer"><div class="wrap"><p>Built by <strong>Elle Pratt</strong> · BMIS 235 Final Project · Gonzaga University</p></div></footer>
+  <footer id="site-footer"><div class="wrap"><p class="footer-owner">Elle Pratt</p><p>BMIS 235 Final Project · Gonzaga University · <a href="presentation.html">Presentation</a></p></div></footer>
   <script src="js/core.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/home.js"></script>

@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Takeaways · Due Process</title>
+  <title>Takeaways · Elle Pratt</title>
+  <meta name="description" content="Takeaways from building Due Process, by Elle Pratt.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -13,7 +14,7 @@
 <body class="slide-body">
   <main class="slide">
     <header class="slide-top">
-      <div class="slide-name">Takeaways</div>
+      <h1 class="slide-name">Takeaways</h1>
       <div class="slide-sub">Elle Pratt · Due Process</div>
     </header>
     <div class="takeaways">
@@ -33,7 +34,12 @@
         <p class="fill-me">[Your own words: what was hard (setup, deciding what to build, testing) and what you did about it.]</p>
       </section>
     </div>
-    <p class="slide-back"><a href="presentation.html">← Back to the main slide</a></p>
+    <footer class="slide-foot">
+      <a href="presentation.html" class="slide-back-link">← Back to the main slide</a>
+      <span class="slide-hint"><kbd>Esc</kbd> back · <kbd>T</kbd> practice timer</span>
+      <button type="button" class="slide-timer" id="timer" hidden title="Click to start or pause · double-click to reset">2:00</button>
+    </footer>
   </main>
+  <script src="js/slides.js"></script>
 </body>
 </html>
