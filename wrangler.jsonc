@@ -1,0 +1,20 @@
+// Cloudflare Workers config for Due Process.
+// The static site (HTML/CSS/JS in this folder) is served as assets.
+// Requests that don't match a file (like /api/chat) go to worker/index.js,
+// which talks to Cloudflare Workers AI through the "AI" binding (free tier, no API key).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "due-process",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS"
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

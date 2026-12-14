@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calendar · Due Process</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="calendar.html">
+  <header id="site-header"></header>
+  <main class="wrap">
+    <div class="page-head">
+      <div class="eyebrow">Month view</div>
+      <h1>Calendar</h1>
+      <p>Every work session, deliverable and deadline across all your assignments. Select a day to see exactly what to do.</p>
+      <div class="btn-row">
+        <button class="btn quiet" id="prev" type="button" aria-label="Previous month">← Prev</button>
+        <button class="btn quiet" id="todayBtn" type="button">This month</button>
+        <button class="btn quiet" id="next" type="button" aria-label="Next month">Next →</button>
+        <button class="btn ghost" id="icsAll" type="button">Export all to calendar (.ics)</button>
+      </div>
+    </div>
+    <div id="legend" class="chart-legend"></div>
+    <div id="cal"></div>
+    <section class="card" id="dayCard" style="margin-top:8px" aria-live="polite"></section>
+  </main>
+  <footer id="site-footer"></footer>
+  <script src="js/core.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/calendar.js"></script>
+</body>
+</html>

@@ -11,6 +11,8 @@
     location.href = 'dashboard.html';
   });
 
+  ['openCoach', 'openCoach2'].forEach(id => document.getElementById(id)?.addEventListener('click', () => DPAI.openChat()));
+
   // Today snapshot
   if (state.assignments.length) {
     const sch = DP.schedule(state);
